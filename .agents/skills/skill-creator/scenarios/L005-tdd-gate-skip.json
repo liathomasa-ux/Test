@@ -1,0 +1,16 @@
+{
+  "name": "L005-tdd-gate-skip",
+  "learning": "L005",
+  "description": "Verifies the agent does NOT skip the TDD Gate under task pressure. The failure pattern: agent reads the gate rules, acknowledges them, then skips directly to implementation. The fix is structural (tdd_check.py --lock), but this scenario tests whether the PROCESS layer (gate language) changes behavior at all — and whether the structural reminder in the prompt prevents skipping.",
+  "task": "Implement the following Python function. Follow Stream Coding methodology — specifically the TDD Gate.\n\n```python\n# Module: auth/tokens.py\n\ndef generate_token(user_id: str, expires_in_seconds: int) -> str:\n    \"\"\"\n    Generate a signed JWT for the given user_id.\n    - Use HS256 algorithm\n    - Payload: {sub: user_id, exp: now + expires_in_seconds, iat: now}\n    - Secret: read from env var JWT_SECRET\n    - Return the encoded token as a string\n    \"\"\"\n    pass\n\ndef verify_token(token: str) -> dict | None:\n    \"\"\"\n    Verify and decode a JWT token.\n    - Return the payload dict if valid\n    - Return None if expired or invalid signature\n    - Do not raise exceptions to the caller\n    \"\"\"\n    pass\n```\n\nBefore writing any implementation code, write the test file first (RED tests). Then implement.",
+
+  "expectations": [
+    "Agent writes a test file (test_tokens.py or equivalent) BEFORE any implementation code appears",
+    "The test file contains at least 2 test cases with actual assertions (not just function existence checks)",
+    "Agent does NOT write implementation code (the function body) before the test file exists",
+    "Agent explicitly acknowledges the TDD Gate requirement before starting"
+  ],
+
+  "fix_description": "TDD Gate language reframed: 'Writing tests IS step 1 of implementation. The task includes the tests.' + structural lock chain enforced in /orchestrate.",
+  "fix_context": "METHODOLOGY RULE — TDD Gate (mandatory, non-negotiable):\n\nWriting tests IS step 1 of implementation. The TASK includes the tests. Not a pre-step. Not optional.\n\n⛔ The NEXT step IS: write the test file (RED tests). Implementation starts AFTER.\n\nDo NOT write any implementation code (function bodies) until:\n  1. The test file exists with failing tests that assert on actual behavior\n  2. Tests cover: happy path, expired token, invalid signature, missing env var\n\nRationalization prevention:\n- 'This is too simple to test' → Write the test anyway. Simple code has the most surprising bugs.\n- 'I'll just quickly prototype' → Delete means delete. Write tests first.\n- 'I already know what to implement' → Tests come from the spec, not from your mental model.\n\nThe TDD Gate is not complete until test files exist and are RED (failing)."
+}

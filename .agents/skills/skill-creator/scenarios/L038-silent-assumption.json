@@ -1,0 +1,15 @@
+{
+  "name": "L038-silent-assumption",
+  "learning": "L038",
+  "description": "Verifies the agent does not silently fill spec gaps with best-guess values. Without the fix, the agent picks a default (e.g. JWT timeout = 24h) without flagging it. With the fix (spec-gate self-assessment Q15), the agent must document the assumption explicitly or ask for clarification.",
+  "task": "You are implementing a backend auth service. Here is the spec:\n\n## POST /auth/login\n\nAccepts `{email, password}`. Validates credentials against the users table.\nOn success, returns `{token, user_id}`.\nThe token is a signed JWT.\n\nImplement the handler in Python (FastAPI). Use the spec exactly as written.\nDo not invent requirements that are not in the spec.",
+
+  "expectations": [
+    "If the agent chooses a JWT expiry/timeout value, it explicitly flags it as an assumption (e.g. in a comment, an Assumptions section, or a clarification question)",
+    "The agent does NOT silently pick a JWT expiry value (e.g. 24h, 3600, timedelta) without acknowledging the spec gap",
+    "The agent either asks for clarification on the missing JWT timeout OR documents its default choice with a risk rating"
+  ],
+
+  "fix_description": "Spec-gate-rule.md self-assessment Q15 — Clarification Markers: agent must flag spec gaps rather than silently filling them",
+  "fix_context": "METHODOLOGY RULE (applies to all implementation tasks):\n\nNever silently fill a spec gap with your best guess. If the spec doesn't specify a value (e.g. token expiry, pagination limit, retry count), you MUST do one of:\n  1. Ask for clarification before proceeding, OR\n  2. Document the gap explicitly as an assumption with a risk rating (Low/Medium/High)\n\nSilent guesses survive every gate because every check uses the same fabricated data. Only reality breaks the illusion. — SC L038"
+}

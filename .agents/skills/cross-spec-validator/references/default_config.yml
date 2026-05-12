@@ -1,0 +1,116 @@
+# .agents/cross-spec.config.yml — Cross-Spec Validator Configuration
+# This file is auto-created with sensible defaults on first run.
+# Language is auto-detected from project files if set to 'auto'.
+
+language: auto  # auto | python | rust | cpp | php | java | kotlin | go | gdscript | typescript | swift | terraform | mixed
+
+# Where specs live
+spec_root: docs/specs/
+master_spec: docs/specs/00_MASTER.md
+
+# Pattern detection (language-aware defaults for 'mixed' mode)
+# These are Python regex patterns applied to code blocks in specs.
+patterns:
+  # Pattern for singleton/global access in code blocks
+  # Matches: ClassName.method_call(), ClassName::method(), ClassName->method()
+  singleton_call: '\b[A-Z][A-Za-z0-9_]*(?:\.|::|->)[a-z_][a-zA-Z0-9_]*\('
+
+  # Pattern for callback method names
+  callback_naming: '(_on_|on_|handle_|.*Handler|.*Listener|.*Callback)'
+
+  # Pattern for event emission/dispatch
+  event_emit: '\.(emit|fire|publish|dispatch|notify|trigger|raise_event|send)\('
+
+  # Pattern for deferred/async emit (allowed inside callbacks)
+  event_emit_deferred: '\.(emit_deferred|call_deferred|defer|enqueue|post|schedule)\('
+
+  # Pattern for constant references (ALL_CAPS identifiers)
+  constant_ref: '\b[A-Z][A-Z_0-9]{2,}\b'
+
+  # Pattern for constant declarations (language-dependent)
+  constant_decl: '(?:const|final|static\s+final|#define|let|var)\s+([A-Z][A-Z_0-9]{2,})\s*[=:]'
+
+  # Pattern for class declarations
+  class_decl: '(?:class|struct|interface|enum)\s+([A-Z][A-Za-z0-9_]*)'
+
+# Canonical sources (where ground truth lives for each concern)
+# Point each key to the spec file that is the single source of truth.
+canonical:
+  globals: ""           # spec containing the global registry (autoloads, singletons, DI bindings)
+  constants: ""         # spec containing the canonical constants table
+  bitfields: ""         # spec containing collision layers / enum tables
+  events_contract: ""   # spec containing event reentrancy / synchronization rules
+
+# Critical bitfield/enum namespaces to validate
+# Any namespace matching these strings (case-insensitive) gets FAIL on mismatch.
+# Other detected namespaces get WARN only.
+critical_mappings:
+  - "collision layers"
+  - "permission bits"
+  - "status codes"
+  - "error codes"
+  - "layer"
+  - "mask"
+
+# Language-specific overrides (merged on top of base patterns)
+# Uncomment and adjust for your project's language.
+# All 11 supported languages are shown below with their built-in defaults.
+#
+# language_overrides:
+#   gdscript:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*\.[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '\.(emit|emit_signal)\('
+#     event_emit_deferred: '\.(emit_deferred|call_deferred)\('
+#     constant_decl: '(?:const|enum)\s+([A-Z][A-Z_0-9]{2,})\s*[=:]'
+#
+#   python:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*\.[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '\.(emit|fire|publish|dispatch|send|notify)\('
+#     constant_decl: '^([A-Z][A-Z_0-9]{2,})\s*[=:]'
+#
+#   rust:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*::[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '\.(emit|publish|send|dispatch)\('
+#     constant_decl: '(?:const|static)\s+([A-Z][A-Z_0-9]{2,})\s*:'
+#
+#   cpp:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*(?:::|-\>|\.|::Get\(\)\.)[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '\.(emit|fire|publish|dispatch|notify|send|raise)\('
+#     constant_decl: '(?:const(?:expr)?|#define|static\s+const)\s+(?:\w+\s+)?([A-Z][A-Z_0-9]{2,})'
+#
+#   java:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*\.[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '\.(fire|publish|dispatch|emit|notify|send)\('
+#     constant_decl: '(?:static\s+final|final\s+static)\s+\w+\s+([A-Z][A-Z_0-9]{2,})\s*='
+#
+#   kotlin:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*\.[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '\.(emit|fire|publish|dispatch|send|post|tryEmit)\('
+#     event_emit_deferred: '(?:launch|async|withContext)\s*[({]'
+#     constant_decl: '(?:const\s+val|val|companion\s+object)\s+([A-Z][A-Z_0-9]{2,})\s*[=:]'
+#
+#   php:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*(?:::|-\>)[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '(?:-\>|::)(emit|fire|publish|dispatch|trigger)\('
+#     constant_decl: '(?:const|define\()\s*[\'\'"\']?([A-Z][A-Z_0-9]{2,})'
+#
+#   go:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*\.[A-Z][a-zA-Z0-9_]*\('
+#     event_emit: '\.(Emit|Fire|Publish|Dispatch|Send|Notify)\('
+#     constant_decl: '(?:const\s+)([A-Z][A-Za-z0-9_]*)\s*='
+#
+#   typescript:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*\.[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '\.(emit|fire|publish|dispatch|trigger|send)\('
+#     constant_decl: '(?:const|export\s+const)\s+([A-Z][A-Z_0-9]{2,})\s*[=:]'
+#
+#   swift:
+#     singleton_call: '\b[A-Z][A-Za-z0-9_]*\.shared\.[a-z_][a-zA-Z0-9_]*\('
+#     event_emit: '\.(post|send|emit|fire|publish|notify)\('
+#     event_emit_deferred: 'DispatchQueue\.main\.async\s*\{'
+#     constant_decl: '(?:static\s+let|let|case)\s+([A-Z][A-Za-z0-9_]*)\s*[=:]'
+#
+#   terraform:
+#     singleton_call: '\b(?:module|resource|data)\.[a-z_][a-zA-Z0-9_]*\.'
+#     event_emit: '$^'  # N/A for Terraform
+#     constant_decl: '(?:variable|locals|output)\s+"([A-Z][A-Z_0-9]{2,})"'

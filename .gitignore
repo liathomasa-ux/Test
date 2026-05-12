@@ -1,0 +1,6 @@
+__pycache__/
+.sc-verify-passed
+
+# Skill eval workspaces (generated test outputs)
+.agents/skills/clarify-workspace/
+.agents/skills/*/evals/outputs/
