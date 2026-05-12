@@ -1,0 +1,14 @@
+# Default — all changes require review from maintainer
+* @jeremy-garreau
+
+# Methodology core
+GEMINI.md @jeremy-garreau
+CLAUDE.md @jeremy-garreau
+.agents/rules/ @jeremy-garreau
+
+# Gate scripts — critical path
+.agents/skills/verification-loop/scripts/ @jeremy-garreau
+.agents/skills/spec-gate/scripts/ @jeremy-garreau
+
+# Installer
+install.sh @jeremy-garreau
