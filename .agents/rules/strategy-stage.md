@@ -59,6 +59,7 @@ Apply the Clarity Test:
 - [ ] Strategic Blueprint document created
 - [ ] Architecture Decision Records (ADRs) for major choices
 - [ ] Zero ambiguity about WHAT you're building
+- [ ] **Assumption audit completed** — run Behavior #2 (Surface Assumptions) with the full template. Every assumption is VERIFIED (SHOW evidence exists), ASSUMED (risk-rated default), or BLOCKED (needs resolution before SPEC). If any HIGH-risk assumptions are still ASSUMED, resolve them before leaving STRATEGY. (L079)
 - [ ] If `.sentrux/rules.toml` exists with commented-out layers: customize it to reflect the decided architecture (Q4). Define `[[layers]]` with paths and ordering matching the project's package layout, and `[[boundaries]]` for dependency direction constraints. Run `sentrux check .` to validate, then `sentrux gate --save .` to set the baseline.
 
 ## Common Rationalizations
@@ -84,3 +85,4 @@ Apply the Clarity Test:
 - No ADRs for major architectural choices (DB choice, auth pattern, deployment model)
 - Feature list with no dependency ordering
 - Success criteria that can't be measured (no numbers, no timeline)
+- Leaving STRATEGY without an explicit assumption audit — assumptions accumulate silently across phases and compound into blockers during BUILD (L079)

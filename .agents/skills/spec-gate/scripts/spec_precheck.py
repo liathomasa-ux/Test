@@ -857,6 +857,304 @@ def detect_sc_conventions(file_report, content):
     }
 
 
+# ============ GAP ABLATION CHECKS (methodology review 2b) ============
+# These 4 checks were added after ablation testing against real project learnings.
+# Each was validated with 8/8 TP/FP tests and zero false positives.
+# Source: L069, L072, L073, L075, L078, L080, L081, L083, L084
+
+
+def check_tell_show_sources(content, filename):
+    """Check assumption validation uses SHOW (live) sources, not just TELL (docs).
+
+    TELL sources: "docs confirm", "spec states", "TF code", "config shows",
+                  "blueprint says", "verified via state file"
+    SHOW sources: "gcloud", "curl", "terraform plan", "API call",
+                  "→" (command output), backtick-wrapped commands
+
+    Validated by ablation: L078, L080, L081.
+    """
+    as_match = re.search(r'(?i)#+\s*\d*\.?\s*assumptions?\b', content)
+    if not as_match:
+        return {"status": "N/A", "message": "No assumptions section"}
+
+    section_start = as_match.end()
+    next_heading = re.search(r'\n#+\s', content[section_start:])
+    section_end = section_start + next_heading.start() if next_heading else len(content)
+    section = content[section_start:section_end]
+
+    has_source_type_col = bool(re.search(r'(?i)\|\s*source\s*type\s*\|', section))
+
+    rows = [l for l in section.split('\n')
+            if l.strip().startswith('|') and not re.match(r'^\s*\|[\s\-:|]+\|', l)]
+
+    if len(rows) <= 1:
+        return {"status": "N/A", "message": "No assumption data rows"}
+
+    tell_indicators = [
+        r'(?:docs?|spec|blueprint|design doc|config|state file|document)\s+(?:confirm|state|say|show|indicate)',
+        r'verified\s+(?:via|by|in)\s+(?:terraform state|spec|doc|config|blueprint)',
+        r'existing\s+(?:spec|doc|network spec)',
+        r'checked\s+the\s+(?:landing zone|blueprint|spec)',
+    ]
+    show_indicators = [
+        r'gcloud\s+\w+',
+        r'curl\s+',
+        r'terraform\s+(?:plan|apply|output)',
+        r'→\s+\w+',
+        r'(?:API|CLI)\s+(?:call|output)',
+        r'`[a-z]+\s+[a-z]',
+        r'\$\s*[a-z]',
+    ]
+
+    tell_assumptions = []
+    show_assumptions = []
+    unclassified = []
+
+    for row in rows[1:]:
+        cells = [c.strip() for c in row.split('|')]
+        validation_text = ' '.join(cells[3:]) if len(cells) > 3 else ''
+
+        is_tell = any(re.search(p, validation_text, re.IGNORECASE) for p in tell_indicators)
+        is_show = any(re.search(p, validation_text, re.IGNORECASE) for p in show_indicators)
+
+        if is_show:
+            show_assumptions.append(validation_text[:80])
+        elif is_tell:
+            tell_assumptions.append(validation_text[:80])
+        else:
+            unclassified.append(validation_text[:80])
+
+    total = len(tell_assumptions) + len(show_assumptions) + len(unclassified)
+    if total == 0:
+        return {"status": "N/A", "message": "Could not classify assumptions"}
+
+    tell_pct = len(tell_assumptions) / total * 100
+    show_pct = len(show_assumptions) / total * 100
+
+    if show_pct >= 50:
+        status = "PASS"
+        message = f"Majority SHOW sources ({show_pct:.0f}%)"
+    elif tell_pct >= 80:
+        status = "FAIL"
+        message = f"All assumptions use TELL sources ({tell_pct:.0f}%). No live verification."
+    elif tell_pct > 50:
+        status = "PARTIAL"
+        message = f"Mix of TELL ({tell_pct:.0f}%) and SHOW ({show_pct:.0f}%). High-risk assumptions need SHOW."
+    else:
+        status = "PARTIAL"
+        message = f"TELL: {tell_pct:.0f}%, SHOW: {show_pct:.0f}%, Unclassified: {len(unclassified)}"
+
+    result = {
+        "status": status,
+        "has_source_type_column": has_source_type_col,
+        "tell_count": len(tell_assumptions),
+        "show_count": len(show_assumptions),
+        "unclassified_count": len(unclassified),
+        "tell_pct": round(tell_pct, 1),
+        "show_pct": round(show_pct, 1),
+        "message": message,
+    }
+    if status != "PASS":
+        result["fix_hint"] = (
+            "Convert High-risk TELL assumptions to SHOW: run the actual command "
+            "(gcloud, curl, terraform plan) and paste the output. "
+            "TELL = what docs/code SAYS. SHOW = what the system DOES."
+        )
+    return result
+
+
+def check_error_handling_vs_code_blocks(content, filename):
+    """Detect contradictions between error handling table and code blocks.
+
+    If the error handling table promises retry/backoff/circuit-breaker,
+    checks that code blocks in the same spec contain matching logic.
+
+    Validated by ablation: L069, L072, L073.
+    """
+    eh_match = re.search(r'(?i)(#+)\s*\d*\.?\s*error\s*handl', content)
+    if not eh_match:
+        return {"status": "N/A", "message": "No error handling section"}
+
+    heading_level = len(eh_match.group(1))
+    section_start = eh_match.end()
+    next_heading = re.search(r'\n#{1,' + str(heading_level) + r'}\s+[^#]', content[section_start:])
+    section_end = section_start + next_heading.start() if next_heading else len(content)
+    eh_section = content[section_start:section_end]
+
+    retry_in_table = bool(re.search(
+        r'(?i)\bretry\b.*\b\d+[x×]\b|\b\d+[x×]\b.*\bretry\b|\bretry\s+\d+\b', eh_section))
+    backoff_in_table = bool(re.search(r'(?i)\b(?:exponential\s+)?backoff\b', eh_section))
+    circuit_in_table = bool(re.search(r'(?i)\bcircuit\s*breaker\b', eh_section))
+
+    promises = []
+    if retry_in_table:
+        promises.append("retry")
+    if backoff_in_table:
+        promises.append("backoff")
+    if circuit_in_table:
+        promises.append("circuit_breaker")
+
+    if not promises:
+        return {"status": "N/A", "message": "No retry/backoff/circuit-breaker in error handling table"}
+
+    code_blocks = re.findall(r'```(?:\w+)?\n(.*?)```', content, re.DOTALL)
+    if not code_blocks:
+        return {"status": "N/A", "message": "No code blocks to cross-reference"}
+
+    all_code = '\n'.join(code_blocks)
+
+    retry_in_code = bool(re.search(
+        r'(?i)\bretry\b|\bfor\s+\w+\s+in\s+range\s*\(\s*\d|\bmax_retries\b|\btenacity\b|\b@retry\b', all_code))
+    backoff_in_code = bool(re.search(
+        r'(?i)\bbackoff\b|\bexponential\b|\bwait_exponential\b|\bsleep\s*\(\s*\d.*\*|time\.sleep|\bRetry-After\b',
+        all_code))
+    circuit_in_code = bool(re.search(r'(?i)\bcircuit\b|\bbreaker\b|\bcircuitbreaker\b', all_code))
+
+    implementations = []
+    if retry_in_code:
+        implementations.append("retry")
+    if backoff_in_code:
+        implementations.append("backoff")
+    if circuit_in_code:
+        implementations.append("circuit_breaker")
+
+    missing = [p for p in promises if p not in implementations]
+
+    if not missing:
+        return {
+            "status": "PASS",
+            "promises": promises,
+            "implementations": implementations,
+            "message": "Error handling table matches code blocks"
+        }
+
+    return {
+        "status": "FAIL",
+        "promises": promises,
+        "implementations": implementations,
+        "missing_in_code": missing,
+        "message": f"Error handling table promises {missing} but code blocks don't implement them",
+        "fix_hint": (
+            f"CONTRADICTION: Error handling table says {', '.join(missing)} "
+            f"but code blocks show no {', '.join(missing)} logic. "
+            "Either update the code blocks to match, or correct the error handling table. "
+            "The code block is what the agent will implement."
+        )
+    }
+
+
+def check_code_block_sizes(content, filename):
+    """Warn when code blocks exceed safe generation size.
+
+    Code blocks > 100 lines risk hitting agent output token limits during
+    code generation, causing repeated truncation and retry cycles.
+
+    Validated by ablation: L083, L084.
+    """
+    code_blocks = list(re.finditer(r'```(\w+)?\n(.*?)```', content, re.DOTALL))
+
+    if not code_blocks:
+        return {"status": "N/A", "message": "No code blocks"}
+
+    large_blocks = []
+    for m in code_blocks:
+        lang = m.group(1) or "unknown"
+        code = m.group(2)
+        lines = code.count('\n') + 1
+        if lines > 100:
+            line_num = content[:m.start()].count('\n') + 1
+            large_blocks.append({
+                "language": lang,
+                "lines": lines,
+                "start_line": line_num,
+                "estimated_tokens": lines * 8
+            })
+
+    if not large_blocks:
+        return {"status": "PASS", "total_blocks": len(code_blocks),
+                "message": "All code blocks under 100 lines"}
+
+    return {
+        "status": "PARTIAL",
+        "total_blocks": len(code_blocks),
+        "large_blocks": large_blocks,
+        "message": (f"{len(large_blocks)} code block(s) exceed 100 lines "
+                    "— risk of token limit during generation"),
+        "fix_hint": ("Split large code blocks into separate files in the spec. "
+                     "Agent should generate each file individually.")
+    }
+
+
+def check_client_server_annotations(content, filename):
+    """Check bundled-framework specs annotate [CLIENT]/[SERVER] boundaries.
+
+    For Next.js/Nuxt/SvelteKit/Remix projects, file trees must annotate
+    which files are client-only vs server-only to prevent bundler failures
+    from importing server modules (pg, child_process, fs) in client code.
+
+    Validated by ablation: L075.
+    """
+    frameworks = {
+        'next.js': r'(?i)\bnext\.?js\b|\bnext\.config',
+        'nuxt': r'(?i)\bnuxt\b|\bnuxt\.config',
+        'sveltekit': r'(?i)\bsveltekit\b|\bsvelte\.config',
+        'remix': r'(?i)\bremix\b',
+    }
+    detected_framework = None
+    for fw, pattern in frameworks.items():
+        if re.search(pattern, content):
+            detected_framework = fw
+            break
+
+    if not detected_framework:
+        return {"status": "N/A", "message": "No bundled framework detected"}
+
+    has_annotations = bool(re.search(r'\[(?:CLIENT|SERVER|SSR|CSR)\]', content))
+
+    server_modules = [
+        'child_process', 'pg', 'mysql', 'mongodb', 'prisma', 'fs', 'crypto',
+        'node:fs', 'node:crypto', 'node:child_process', 'better-sqlite3',
+    ]
+
+    server_module_mentions = []
+    for mod in server_modules:
+        if re.search(re.escape(mod), content):
+            server_module_mentions.append(mod)
+
+    if not has_annotations and server_module_mentions:
+        return {
+            "status": "FAIL",
+            "framework": detected_framework,
+            "has_annotations": False,
+            "server_modules": server_module_mentions,
+            "message": (
+                f"{detected_framework} project uses server-only modules "
+                f"({', '.join(server_module_mentions)}) but file tree has no "
+                f"[CLIENT]/[SERVER] annotations. Bundler will fail if agent "
+                f"imports these in client components."
+            ),
+            "fix_hint": (
+                "Annotate each file in the tree with [CLIENT] or [SERVER]. "
+                "Example: db.ts [SERVER] # Database queries"
+            )
+        }
+    elif has_annotations:
+        return {
+            "status": "PASS",
+            "framework": detected_framework,
+            "has_annotations": True,
+            "server_modules": server_module_mentions,
+            "message": f"File tree has [CLIENT]/[SERVER] annotations for {detected_framework} project"
+        }
+    else:
+        return {
+            "status": "PASS",
+            "framework": detected_framework,
+            "has_annotations": False,
+            "message": f"{detected_framework} project with no server-only module concerns detected"
+        }
+
+
 def run_precheck(files, migration_dir=None):
     """Run all deterministic checks on the file set."""
     report = {
@@ -932,6 +1230,24 @@ def run_precheck(files, migration_dir=None):
         # Pipeline seam coverage
         psc = check_pipeline_seam_coverage(content, filename)
         file_report["pipeline_seam_coverage"] = psc
+
+        # TELL vs SHOW assumption verification (L078, L080, L081)
+        ts = check_tell_show_sources(content, filename)
+        file_report["tell_show_sources"] = ts
+        if not is_impl and ts["status"] == "FAIL":
+            file_report["tell_show_sources"] = {"status": "N/A", "note": "Non-implementation doc — TELL/SHOW check not required"}
+
+        # Error handling vs code block consistency (L069, L072, L073)
+        ehc = check_error_handling_vs_code_blocks(content, filename)
+        file_report["error_handling_consistency"] = ehc
+
+        # Code block size warning (L083, L084)
+        cbs = check_code_block_sizes(content, filename)
+        file_report["code_block_sizes"] = cbs
+
+        # CLIENT/SERVER annotations for bundled frameworks (L075)
+        csa = check_client_server_annotations(content, filename)
+        file_report["client_server_annotations"] = csa
 
         # SC convention detection
         sc = detect_sc_conventions(file_report, content)

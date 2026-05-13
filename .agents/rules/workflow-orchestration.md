@@ -86,6 +86,16 @@ When delegating to a sub-agent:
 5. **Add a purpose statement** — "This research will inform X" so sub-agent calibrates depth
 6. **NEVER delegate understanding** — Synthesize research results yourself before directing follow-up work
 
+## Numbered Step Enforcement
+
+> Every numbered step in a workflow SKILL.md is a checklist item, not a suggestion. (L082)
+
+For each step in a numbered workflow:
+1. **Check** if the step's dependent tool/server/MCP is available
+2. **If available** → execute the step
+3. **If unavailable** → report to user with the exact error (tool name, error message)
+4. **Never skip silently** — a skipped step without a reported reason is a gate violation
+
 ## Session-Start Protocol
 
 > Multi-project work (e.g., Project-A + Project-B + Project-C in parallel) creates context contamination risk.
@@ -125,6 +135,7 @@ Each workflow reads its required resources by exact path:
 | "I'll do /doc-update later — let me commit first" | /doc-update is a Commit Gate requirement. Committing before running it is gate-skipping. |
 | "The sub-agent understood the task — I don't need to synthesize its output" | NEVER delegate understanding. Synthesize research results yourself before directing follow-up. A sub-agent's summary is its interpretation, not yours. |
 | "I'll run the workflows in parallel to save time" | Parallel execution is only for independent tasks. Plan → TDD → Implementation is sequential. Running them in parallel produces implementation before tests exist. |
+| "That workflow step doesn't apply here — I'll skip it" | Check availability first, then report the skip reason. Silent skips accumulate into missing artifacts that the next gate expects to find. (L082) |
 
 ## Red Flags
 
@@ -135,3 +146,4 @@ Each workflow reads its required resources by exact path:
 - Sub-agent output accepted verbatim as the synthesized answer without the main agent reading and evaluating it
 - Committing in BUILD or VERIFY (commits are HARDEN only — step 10 of the decision tree)
 - Using `/build-fix` for a bug with multiple plausible root causes (use `/trace` instead)
+- Silently skipping a numbered workflow step without checking tool availability or reporting to the user (L082)
