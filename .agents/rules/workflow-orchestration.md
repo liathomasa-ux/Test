@@ -42,7 +42,7 @@ When the user asks to implement something:
 | Security audit | `/security-review` | `security-review` | OWASP + secrets scan |
 | Multi-step task | `/orchestrate` | all relevant | SHIP/NEEDS WORK/BLOCKED |
 | Dead code cleanup | `/refactor-clean` | — | Clean codebase |
-| Doc/code sync | `/doc-update` | `doc-updater` | Zero divergence |
+| Doc/code sync | `/doc-update` | `doc-update` | Zero divergence |
 | Spec patterns | `/learn-eval` | — | Documented patterns |
 | Quality check | — | `verification-loop` | Build/type/lint/test report |
 | Performance issue | — | `performance-optimization` | Measure→Fix→Verify |
@@ -60,7 +60,7 @@ Skills in `.agents/skills/` activate automatically based on context:
 | Auth, secrets, API, payments | `security-review` |
 | Feature completion, pre-PR | `verification-loop` |
 | Spec validation, spec gate | `spec-gate` |
-| New feature, API change | `doc-updater` |
+| New feature, API change | `doc-update` |
 | UI/UX, landing page, dashboard | `ui-ux-pro-max` |
 | Performance bottleneck | `performance-optimization` |
 | CI pipeline, deployment | `ci-cd` |

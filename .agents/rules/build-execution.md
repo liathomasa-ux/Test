@@ -2,7 +2,7 @@
 
 > 5% of effort. Code generation from spec. Production-grade, fully implemented, spec-conformant.
 
-**Mandatory skills:** `security-review` (for auth/API code), `doc-updater` (if API surface changed), `performance-optimization` (if spec has perf requirements)
+**Mandatory skills:** `security-review` (for auth/API code), `doc-update` (if API surface changed), `performance-optimization` (if spec has perf requirements)
 **Mandatory workflows:** `/orchestrate` (structured pipeline with handoffs), `/tdd` (tests from spec), `/build-fix` (if build breaks)
 **Rules enforced:** `coding-standards.md` (immutability, file size, error handling), `security-review` skill (pre-commit checklist), `<language>.md` (language-specific lint/build)
 **Structural governance:** If `.sentrux/rules.toml` exists, use the Sentrux MCP tools (`sentrux.scan`, `sentrux.check_rules`) during implementation for real-time structural feedback.

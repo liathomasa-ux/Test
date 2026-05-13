@@ -2,7 +2,7 @@
 
 > 5% of effort. HARDEN is the ONLY stage where commits happen. Code has already passed 🔍 VERIFY.
 
-**Mandatory skills:** `doc-updater` (drift detection), `ci-cd` (if deploying or setting up pipeline)
+**Mandatory skills:** `doc-update` (drift detection), `ci-cd` (if deploying or setting up pipeline)
 **Mandatory workflows:** `/doc-update` (sync docs <-> code), `/refactor-clean` (cleanup), `/learn-eval` (pattern extraction)
 
 ## HARDEN Entry Check

@@ -371,7 +371,7 @@ This repository is the shared methodology. Everyone uses it, everyone improves i
 | `workflow-orchestration.md` | Decision tree, session-start protocol, skill reference |
 | `antigravity-integration.md` | Antigravity-specific mapping and artifact paths |
 
-### Skills (59 — all capabilities, on-demand)
+### Skills (58 — all capabilities, on-demand)
 
 Every capability lives in `.agents/skills/<name>/SKILL.md`. Slash commands (`/research`, `/tdd`, etc.) and auto-invoked skills share the same structure — the agent loads them when the task matches.
 
@@ -405,14 +405,14 @@ Every capability lives in `.agents/skills/<name>/SKILL.md`. Slash commands (`/re
 | `/methodology-review` | — | Ablation and optimization of the methodology itself |
 | `/reload` | — | Force full reload of all agent configuration |
 
-#### Auto-Invoked Skills (34 — loaded when context matches)
+#### Auto-Invoked Skills (33 — loaded when context matches)
 
 | Skill | Trigger Context | Key Assets |
 |-------|----------------|------------|
 | **ui-ux-pro-max** | Frontend design, landing pages, dashboards | 4,800+ records: 85 styles, 161 palettes, 1,924 Google Fonts, 16 stacks |
 | **performance-optimization** | Slow endpoints, bottlenecks | Measure → Identify → Fix → Verify → Guard cycle |
 | **ci-cd** | Deployment, pipelines, quality gates | Pipeline templates, rollback thresholds |
-| **doc-updater** | New features, API changes | Drift detection between docs and code |
+
 | **database** | Database operations, migrations, modeling | PostgreSQL-first patterns, migration safety |
 | **compliance** | Personal data, GDPR, privacy | Privacy checklist, data handling rules |
 | **adk-agent** | Google ADK, AgentEngine, VertexAI deployment | Project structure, tool_context, eval patterns |
@@ -471,7 +471,7 @@ your-repo/
     │   ├── git-discipline.md
     │   ├── build-execution.md
     │   └── ...                  # Stage-specific methodology
-    ├── skills/                  # 59 skills (slash commands + auto-invoked)
+    ├── skills/                  # 58 skills (slash commands + auto-invoked)
     │   ├── golang/              # Language conventions (on-demand)
     │   ├── python/
     │   ├── typescript/
@@ -526,7 +526,7 @@ The core Stream Coding methodology, mantras, stage names, gate definitions, and 
 Changes made in this repository relative to the original:
 - Extended to support multiple AI agents: Antigravity, Claude Code, and Gemini CLI (verified via PoC)
 - Extended the gate system: 6-item Spec Gate → 16-item gate with Language Constraint Gate and Frontend Design Token Gate
-- Added 59 on-demand skills (25 slash-command + 34 auto-invoked) with executable scripts and curated data assets
+- Added 58 on-demand skills (25 slash-command + 33 auto-invoked) with executable scripts and curated data assets
 - Added deterministic shell hooks (commit gate) for Claude Code
 - Added agentic-specific security vectors (prompt injection via CI output, unauthorized code execution)
 - Added Session-Start Protocol, ADR trigger criteria, API error envelope standard, and Constraint Tiers table
