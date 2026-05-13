@@ -128,3 +128,4 @@ When writing specs, handle unresolved decisions as follows:
 - Any `[NEEDS CLARIFICATION]` markers remaining when BUILD begins
 - Error handling matrix that only covers server-side errors (missing client-side fetch failures, empty states, loading states)
 - File tree that omits files because they're "obviously derived"
+- Bug fix spec that corrects a field/constant name without listing affected test fixtures that reference the old name
